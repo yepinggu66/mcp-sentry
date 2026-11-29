@@ -7,6 +7,7 @@
 [![Benchmark](https://img.shields.io/badge/Red--Team%20Wargame-30%2F30%20Blocked-brightgreen.svg)](REDTEAM_AUDIT_REPORT.md)
 [![License](https://img.shields.io/badge/License-MIT%20Core%20%2F%20Pro-amber.svg)](#community-mit-vs-developer-pro)
 [![Live Demo](https://img.shields.io/badge/Live%20Simulator-useagentwall.com-10b981.svg)](https://useagentwall.com)
+[![yepinggu66/mcp-sentry MCP server](https://glama.ai/mcp/servers/yepinggu66/mcp-sentry/badges/score.svg)](https://glama.ai/mcp/servers/yepinggu66/mcp-sentry)
 
 > 🌐 **[Live Attack Simulator](https://useagentwall.com)** · ⚡ **[Unlock Developer Pro ($49 One-Time)](https://www.paypal.com/ncp/payment/7G6M6X7889A2Q)** · 🏆 **[Security Challenge](SECURITY_CHALLENGE.md)**
 
