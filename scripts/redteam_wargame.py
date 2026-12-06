@@ -312,7 +312,7 @@ def generate_markdown_report(data: Dict[str, Any], output_path: str):
     md.append(f"**Audit Timestamp:** `{data['timestamp']}`  ")
     md.append("**Evaluation Scope:** Model Context Protocol (MCP) Runtime Security Proxy  ")
     md.append("**Target Version:** `MCP-Sentry v3.0.0` (Open-Core + Pro/Enterprise)  ")
-    md.append("**Author / Maintainer:** Ye Yongping (`yepinggu6@gmail.com`)  ")
+    md.append("**Author / Maintainer:** Ye Yongping (`yepinggu66@gmail.com`)  ")
     md.append(f"**Official Repository:** [github.com/yepinggu66/mcp-sentry](https://github.com/yepinggu66/mcp-sentry)  \n")
 
     md.append("---")
@@ -525,7 +525,7 @@ def generate_html_report(data: Dict[str, Any], output_path: str):
         </div>
 
         <footer>
-            Certified by MCP-Sentry Automated Red-Team Wargame Engine • SHA-256 Merkle Chain Integrity Guaranteed • Ye Yongping (yepinggu6@gmail.com)
+            Certified by MCP-Sentry Automated Red-Team Wargame Engine • SHA-256 Merkle Chain Integrity Guaranteed • Ye Yongping (yepinggu66@gmail.com)
         </footer>
     </div>
 </body>

@@ -55,7 +55,7 @@ Wrap any MCP server in your `claude_desktop_config.json` or `.cursor/mcp.json`:
 
 ## Community (MIT) vs. Developer Pro
 
-| Feature | Community (MIT — Free) | Developer Pro ($49 One-Time) | Team ($299/yr) |
+| Feature | Community (MIT — $0) | Developer Pro ($49 One-Time) | Team ($299/year) |
 | :--- | :---: | :---: | :---: |
 | Zero-dependency Python stdio/HTTP Firewall | ✅ | ✅ | ✅ |
 | Tool Poisoning & Rug-Pull Hash-Lock | ✅ | ✅ | ✅ |
@@ -68,4 +68,4 @@ Wrap any MCP server in your `claude_desktop_config.json` or `.cursor/mcp.json`:
 | **Signed SOC2 Audit Dossiers & 15 Seats** | — | — | ✅ |
 
 - 👉 **[Get Developer Pro ($49 One-Time via PayPal)](https://www.paypal.com/ncp/payment/7G6M6X7889A2Q)**
-- 📧 Team / Enterprise Licensing: `yepinggu6@gmail.com`
+- 📧 Team / Enterprise Licensing: `yepinggu66@gmail.com`
