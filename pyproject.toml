@@ -7,7 +7,7 @@ name = "mcp-sentry"
 version = "3.0.0"
 description = "Self-Evolving Zero-Trust Security Gateway, Time-Machine Rollback, USD Budget Crusher & Cryptographic Audit Proxy for MCP"
 readme = "README.md"
-authors = [{ name = "Ye Yongping", email = "yepinggu66@gmail.com" }]
+authors = [{ name = "Ye Yongping", email = "yepinggu6@gmail.com" }]
 license = { text = "MIT" }
 keywords = [
     "mcp",

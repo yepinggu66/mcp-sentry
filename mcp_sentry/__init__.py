@@ -2,7 +2,7 @@
 MCP-Sentry v3.0.0 — Self-Evolving Zero-Trust Security Gateway, Time-Machine Rollback,
 Token/USD Budget Crusher & Cryptographic Audit Proxy for the Model Context Protocol (MCP).
 
-Author: Ye Yongping (yepinggu66@gmail.com)
+Author: Ye Yongping (yepinggu6@gmail.com)
 Repository: https://github.com/yepinggu66/mcp-sentry
 """
 
