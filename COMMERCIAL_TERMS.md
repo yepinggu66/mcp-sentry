@@ -14,5 +14,5 @@ While the core MCP-Sentry proxy, CLI, evaluation engine, and base security rules
 - **Team ($299/year)**: 15-seat team license, including signed SOC2 audit dossiers.
 - **Enterprise / Full IP Buyout ($30,000 USD)**: Full master source code, exclusive IP ownership, private offline keygen, pre-trained enterprise genome packs, and turnkey commercial rights.
 
-For inquiries or custom enterprise procurement: `yepinggu66@gmail.com`
+For inquiries or custom enterprise procurement: `yepinggu6@gmail.com`
 Interactive Sandbox: https://pingguye.cn/stackverdict/agentwall
