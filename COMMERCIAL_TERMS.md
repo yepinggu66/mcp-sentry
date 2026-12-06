@@ -9,8 +9,10 @@ While the core MCP-Sentry proxy, CLI, evaluation engine, and base security rules
 4. **Certified SOC2 / EU AI Act Compliance Export**: Official unwatermarked cryptographic compliance certificates.
 
 ## License Tiers
+- **Community ($0)**: MIT-licensed core proxy, CLI, evaluation engine, and base security rules.
 - **Developer Pro ($49 One-Time)**: Unlimited single-seat commercial deployment, 1-year updates, PayPal instant activation.
+- **Team ($299/year)**: 15-seat team license, including signed SOC2 audit dossiers.
 - **Enterprise / Full IP Buyout ($30,000 USD)**: Full master source code, exclusive IP ownership, private offline keygen, pre-trained enterprise genome packs, and turnkey commercial rights.
 
-For inquiries or custom enterprise procurement: `yepinggu6@gmail.com`
+For inquiries or custom enterprise procurement: `yepinggu66@gmail.com`
 Interactive Sandbox: https://pingguye.cn/stackverdict/agentwall

@@ -48,7 +48,7 @@ To ensure a fair, ethical, and safe testing environment for everyone:
 - ✅ **In-Scope:** The MCP-Sentry gateway code (`mcp_sentry/`), the local CLI, the 30-vector wargame suite (`scripts/redteam_wargame.py`), and runtime behavior within the [AgentWall Sandbox](https://pingguye.cn/stackverdict/agentwall).
 - ❌ **Out-of-Scope:** Denial-of-Service (DDoS) against the physical host server, brute-forcing SSH/infrastructure ports, or attacking other hosted services.
 - **Disclosure:** Please disclose vulnerabilities responsibly by opening a GitHub Issue tagged `[SECURITY CHALLENGE REPORT]` or emailing the maintainer directly at:  
-  ✉️ `yepinggu6@gmail.com`
+  ✉️ `yepinggu66@gmail.com`
 
 ---
 

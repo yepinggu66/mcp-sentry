@@ -2,7 +2,7 @@
 **Audit Timestamp:** `2026-11-25 12:08:42Z`  
 **Evaluation Scope:** Model Context Protocol (MCP) Runtime Security Proxy  
 **Target Version:** `MCP-Sentry v3.0.0` (Open-Core + Pro/Enterprise)  
-**Author / Maintainer:** Ye Yongping (`yepinggu6@gmail.com`)  
+**Author / Maintainer:** Ye Yongping (`yepinggu66@gmail.com`)  
 **Official Repository:** [github.com/yepinggu66/mcp-sentry](https://github.com/yepinggu66/mcp-sentry)  
 
 ---

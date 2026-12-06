@@ -4,7 +4,7 @@ Supports:
   - `mcp-sentry wrap [options] -- <target_mcp_command>` (also backwards-compatible `mcp-sentry -- <cmd>`)
   - `mcp-sentry proxy --upstream <url> --port 8787`
   - `mcp-sentry rollback [--session <id>]` (Time-Machine 1-click file rollback)
-  - `mcp-sentry activate <LICENSE_KEY>` (Activate $49 Pro or $24,800 Enterprise license)
+  - `mcp-sentry activate <LICENSE_KEY>` (Activate $49 Pro or $30,000 Enterprise license)
   - `mcp-sentry status` (Show License tier, Evolved Immunity Genes, ShadowVault sessions)
   - `mcp-sentry bench`
   - `mcp-sentry audit --verify [--export-soc2 report.html]`
