@@ -9,7 +9,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Simulator-useagentwall.com-10b981.svg)](https://useagentwall.com)
 [![yepinggu66/mcp-sentry MCP server](https://glama.ai/mcp/servers/yepinggu66/mcp-sentry/badges/score.svg)](https://glama.ai/mcp/servers/yepinggu66/mcp-sentry)
 
-> 🌐 **[Live Attack Simulator](https://useagentwall.com)** · ⚡ **[Unlock Developer Pro ($49 One-Time)](https://www.paypal.com/ncp/payment/7G6M6X7889A2Q)** · 🏆 **[Security Challenge](SECURITY_CHALLENGE.md)**
+> 🌐 **[Live Attack Simulator](https://useagentwall.com)** · ⚡ **[Unlock Developer Pro ($49 one-time payment, includes 12 months of updates)](https://www.paypal.com/ncp/payment/PLB-EB5B2TPB75N9)** · 🏆 **[Security Challenge](SECURITY_CHALLENGE.md)**
 
 ---
 
@@ -34,7 +34,7 @@ AgentWall wraps any stdio or HTTP MCP server with **zero external dependencies**
 git clone https://github.com/yepinggu66/mcp-sentry.git
 cd mcp-sentry
 
-# Run the built-in 30-vector red-team benchmark locally
+# Run the built-in 24-vector red-team benchmark locally (a separate 30-scenario wargame is in scripts/redteam_wargame.py)
 python -m mcp_sentry bench
 ```
 
@@ -55,17 +55,17 @@ Wrap any MCP server in your `claude_desktop_config.json` or `.cursor/mcp.json`:
 
 ## Community (MIT) vs. Developer Pro
 
-| Feature | Community (MIT — $0) | Developer Pro ($49 One-Time) | Team ($299/year) |
+| Feature | Community (MIT — $0) | Developer Pro ($49 one-time payment, includes 12 months of updates) | Team ($299/year) |
 | :--- | :---: | :---: | :---: |
 | Zero-dependency Python stdio/HTTP Firewall | ✅ | ✅ | ✅ |
 | Tool Poisoning & Rug-Pull Hash-Lock | ✅ | ✅ | ✅ |
 | Dead-Loop Circuit Breaker & `.env` DLP | ✅ | ✅ | ✅ |
-| 30-Vector Red-Team Benchmark (`bench`) | ✅ | ✅ | ✅ |
+| 24-Vector Red-Team Benchmark (`bench`) | ✅ | ✅ | ✅ |
 | **1-Second ShadowVault File Rollback** | — | ✅ | ✅ |
 | **Smart USD Token Diet (60%+ Compression)** | — | ✅ | ✅ |
 | **Self-Evolving AST Immunity & Canary Honeypot** | — | ✅ | ✅ |
 | **Slack / Discord HITL Approval Webhooks** | — | ✅ | ✅ |
 | **Signed SOC2 Audit Dossiers & 15 Seats** | — | — | ✅ |
 
-- 👉 **[Get Developer Pro ($49 One-Time via PayPal)](https://www.paypal.com/ncp/payment/7G6M6X7889A2Q)**
+- 👉 **[Get Developer Pro ($49 one-time payment, includes 12 months of updates, via PayPal)](https://www.paypal.com/ncp/payment/PLB-EB5B2TPB75N9)**
 - 📧 Team / Enterprise Licensing: `yepinggu6@gmail.com`

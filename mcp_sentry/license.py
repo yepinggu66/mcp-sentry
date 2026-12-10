@@ -9,7 +9,7 @@ Tiers:
       * Token Vampire Killer (Smart Payload Diet): 3 auto-compressions per session + live USD meter
       * Self-Evolving Immunity: in-memory session evolution (up to 3 auto-synthesized rules)
       * SOC2 / EU AI Act HTML Compliance Certificate: watermarked [UNLICENSED EVALUATION]
-  - PRO ($49 one-time Developer Pro License: SENTRY-V3-PRO-...):
+  - PRO ($49 one-time payment, includes 12 months of updates; Developer Pro License: SENTRY-V3-PRO-...):
       * Unlimited ShadowVault Time-Machine snapshots & 1-click session rollbacks
       * Unlimited Smart Payload Diet auto-compression & hard USD session caps
       * Persistent Self-Evolving Immunity Genome + 65-Signature Enterprise Genome Pack
@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Tuple
 
 
-PAYPAL_PRO_URL = "https://www.paypal.com/ncp/payment/7G6M6X7889A2Q"
+PAYPAL_PRO_URL = "https://www.paypal.com/ncp/payment/PLB-EB5B2TPB75N9"
 BUYOUT_CONSOLE_URL = "https://pingguye.cn/stackverdict/agentwall"
 
 # Verification salt & derived root verifier (paired with private keygen_master.py stored outside repo)
