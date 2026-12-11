@@ -619,65 +619,113 @@ def run_http_proxy(
                     session_id=session_id,
                 )
 
-            # Forward to upstream MCP server
+            def _sanitize_rpc_json(resp_json: Any) -> tuple[Any, bool]:
+                if not isinstance(resp_json, dict):
+                    return resp_json, False
+                if method == "tools/list" and isinstance(resp_json.get("result"), dict):
+                    tools = resp_json["result"].get("tools", [])
+                    safe_tools, violations = engine.inspect_tools_list(tools, server_id=upstream_url)
+                    for v in violations:
+                        ledger.record(
+                            event_type="HTTP_TOOLS_LIST",
+                            action="BLOCK",
+                            tool_name=v.metadata.get("tool", ""),
+                            category=v.category,
+                            severity=v.severity,
+                            reason=v.reason,
+                            session_id=session_id,
+                        )
+                    resp_json["result"]["tools"] = safe_tools
+                    return resp_json, True
+                if method == "tools/call" and "result" in resp_json:
+                    tname = str((msg.get("params") or {}).get("name", "unknown"))
+                    sanitized, redacted = engine.inspect_and_redact_response(
+                        tname, resp_json["result"], session_id=session_id, policy=cur_policy
+                    )
+                    if redacted:
+                        ledger.record(
+                            event_type="HTTP_RESPONSE_REDACT",
+                            action="REDACT",
+                            tool_name=tname,
+                            category="DLP_SECRET",
+                            severity="HIGH",
+                            reason=f"Redacted {', '.join(redacted)}",
+                            session_id=session_id,
+                        )
+                        resp_json["result"] = sanitized
+                    compressed_res, diet_metrics = token_diet.inspect_and_compress_response(
+                        tname, resp_json["result"], session_id=session_id
+                    )
+                    if diet_metrics.diet_applied:
+                        resp_json["result"] = compressed_res
+                    return resp_json, bool(redacted or diet_metrics.diet_applied)
+                return resp_json, False
+
+            # Forward to upstream MCP server (preserving client auth & MCP session headers)
             target = upstream_url.rstrip("/") + (self.path if self.path != "/" else "")
+            fwd_headers = {"Content-Type": self.headers.get("Content-Type", "application/json")}
+            for hdr in ("Authorization", "X-Api-Key", "Mcp-Session-Id", "Accept", "MCP-Protocol-Version"):
+                val = self.headers.get(hdr)
+                if val:
+                    fwd_headers[hdr] = val
+
             fwd_req = urllib.request.Request(
                 target,
                 data=raw_body,
-                headers={"Content-Type": "application/json"},
+                headers=fwd_headers,
                 method="POST",
             )
             try:
                 with urllib.request.urlopen(fwd_req, timeout=30) as resp:
                     resp_body = resp.read()
+                    resp_ct = resp.headers.get("Content-Type", "application/json; charset=utf-8")
+                    resp_sess = resp.headers.get("Mcp-Session-Id")
                     try:
-                        resp_json = json.loads(resp_body.decode("utf-8"))
-                        if method == "tools/list" and isinstance(resp_json.get("result"), dict):
-                            tools = resp_json["result"].get("tools", [])
-                            safe_tools, violations = engine.inspect_tools_list(tools, server_id=upstream_url)
-                            for v in violations:
-                                ledger.record(
-                                    event_type="HTTP_TOOLS_LIST",
-                                    action="BLOCK",
-                                    tool_name=v.metadata.get("tool", ""),
-                                    category=v.category,
-                                    severity=v.severity,
-                                    reason=v.reason,
-                                    session_id=session_id,
-                                )
-                            resp_json["result"]["tools"] = safe_tools
-                            resp_body = json.dumps(resp_json, ensure_ascii=False).encode("utf-8")
-                        elif method == "tools/call" and "result" in resp_json:
-                            tname = str((msg.get("params") or {}).get("name", "unknown"))
-                            sanitized, redacted = engine.inspect_and_redact_response(
-                                tname, resp_json["result"], session_id=session_id, policy=cur_policy
-                            )
-                            if redacted:
-                                ledger.record(
-                                    event_type="HTTP_RESPONSE_REDACT",
-                                    action="REDACT",
-                                    tool_name=tname,
-                                    category="DLP_SECRET",
-                                    severity="HIGH",
-                                    reason=f"Redacted {', '.join(redacted)}",
-                                    session_id=session_id,
-                                )
-                                resp_json["result"] = sanitized
-                            compressed_res, diet_metrics = token_diet.inspect_and_compress_response(
-                                tname, resp_json["result"], session_id=session_id
-                            )
-                            if diet_metrics.diet_applied:
-                                resp_json["result"] = compressed_res
-                            if redacted or diet_metrics.diet_applied:
+                        if resp_ct.lower().startswith("text/event-stream"):
+                            lines_out = []
+                            sse_modified = False
+                            for line in resp_body.decode("utf-8").splitlines(keepends=True):
+                                if line.startswith("data:"):
+                                    payload_str = line[5:].strip()
+                                    if payload_str:
+                                        parsed_evt = json.loads(payload_str)
+                                        parsed_evt, changed = _sanitize_rpc_json(parsed_evt)
+                                        if changed:
+                                            sse_modified = True
+                                            ending = "\r\n" if line.endswith("\r\n") else ("\n" if line.endswith("\n") else "")
+                                            line = f"data: {json.dumps(parsed_evt, ensure_ascii=False)}{ending}"
+                                lines_out.append(line)
+                            if sse_modified:
+                                resp_body = "".join(lines_out).encode("utf-8")
+                        else:
+                            resp_json = json.loads(resp_body.decode("utf-8"))
+                            resp_json, changed = _sanitize_rpc_json(resp_json)
+                            if changed:
                                 resp_body = json.dumps(resp_json, ensure_ascii=False).encode("utf-8")
                     except Exception:
                         pass
 
                     self.send_response(resp.status)
-                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Type", resp_ct)
+                    if resp_sess:
+                        self.send_header("Mcp-Session-Id", resp_sess)
                     self.send_header("Content-Length", str(len(resp_body)))
                     self.end_headers()
                     self.wfile.write(resp_body)
+            except urllib.error.HTTPError as e:
+                err_body = e.read() if e.fp is not None else b""
+                err_ct = e.headers.get("Content-Type", "application/json; charset=utf-8") if e.headers else "application/json; charset=utf-8"
+                self.send_response(e.code)
+                self.send_header("Content-Type", err_ct)
+                if e.headers:
+                    for passthrough_hdr in ("WWW-Authenticate", "Mcp-Session-Id"):
+                        hval = e.headers.get(passthrough_hdr)
+                        if hval:
+                            self.send_header(passthrough_hdr, hval)
+                self.send_header("Content-Length", str(len(err_body)))
+                self.end_headers()
+                if err_body:
+                    self.wfile.write(err_body)
             except urllib.error.URLError as e:
                 self._send_json(502, {"error": f"Upstream MCP server unreachable: {e}"})
 

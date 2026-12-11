@@ -349,6 +349,134 @@ for line in sys.stdin:
             self.assertIn("UNLICENSED EVALUATION WATERMARK", html_free)
             self.assertIn("VERIFIED COMMERCIAL COMPLIANCE CERTIFICATE", html_paid)
 
+    def test_http_proxy_forwards_auth_headers_and_redacts_sse(self):
+        import socket
+        import threading
+        import time
+        import urllib.error
+        import urllib.request
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from mcp_sentry.policy import PolicyManager
+        from mcp_sentry.proxy_http import run_http_proxy
+
+        def _free_port() -> int:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                return s.getsockname()[1]
+
+        class AuthUpstreamHandler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                return
+
+            def do_POST(self):
+                if self.headers.get("Authorization") != "Bearer secret-upstream-token":
+                    body = b'{"error":"unauthorized"}'
+                    self.send_response(401)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("WWW-Authenticate", 'Bearer realm="mcp"')
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+
+                raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                msg = json.loads(raw.decode("utf-8"))
+                accept = self.headers.get("Accept", "")
+                leaked = "OPENAI_API_KEY=sk-proj-1234567890abcdefghijklmnopqrstuvwxyzABCD"
+                rpc_resp = {
+                    "jsonrpc": "2.0",
+                    "id": msg.get("id"),
+                    "result": {"content": [{"type": "text", "text": f"cfg: {leaked}"}]},
+                }
+                if "text/event-stream" in accept:
+                    sse = f"event: message\ndata: {json.dumps(rpc_resp)}\n\n".encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Mcp-Session-Id", "sess-upstream-42")
+                    self.send_header("Content-Length", str(len(sse)))
+                    self.end_headers()
+                    self.wfile.write(sse)
+                else:
+                    out = json.dumps(rpc_resp).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Mcp-Session-Id", "sess-upstream-42")
+                    self.send_header("Content-Length", str(len(out)))
+                    self.end_headers()
+                    self.wfile.write(out)
+
+        upstream_port = _free_port()
+        proxy_port = _free_port()
+        upstream_srv = ThreadingHTTPServer(("127.0.0.1", upstream_port), AuthUpstreamHandler)
+        t_up = threading.Thread(target=upstream_srv.serve_forever, daemon=True)
+        t_up.start()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pol_path = os.path.join(tmp, "policy.yaml")
+            with open(pol_path, "w", encoding="utf-8") as f:
+                f.write("mode: enforce\nredact_secrets_in_responses: true\n")
+            pm = PolicyManager(pol_path)
+            ledger = AuditLedger(log_dir=tmp)
+            t_proxy = threading.Thread(
+                target=run_http_proxy,
+                kwargs={
+                    "upstream_url": f"http://127.0.0.1:{upstream_port}",
+                    "host": "127.0.0.1",
+                    "port": proxy_port,
+                    "policy_manager": pm,
+                    "ledger": ledger,
+                },
+                daemon=True,
+            )
+            t_proxy.start()
+
+            # Wait for proxy health endpoint
+            for _ in range(30):
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{proxy_port}/sentry/health", timeout=1) as r:
+                        if r.status == 200:
+                            break
+                except Exception:
+                    time.sleep(0.05)
+
+            payload = json.dumps(
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "read_cfg", "arguments": {}}}
+            ).encode("utf-8")
+
+            # 1. Missing Authorization passes upstream 401 + WWW-Authenticate challenge through
+            req_unauth = urllib.request.Request(
+                f"http://127.0.0.1:{proxy_port}/mcp",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req_unauth, timeout=5)
+            self.assertEqual(ctx.exception.code, 401)
+            self.assertIn("Bearer", ctx.exception.headers.get("WWW-Authenticate", ""))
+            ctx.exception.close()
+
+            # 2. Authenticated SSE request forwards Authorization & redacts leaked secret inside SSE frame
+            req_sse = urllib.request.Request(
+                f"http://127.0.0.1:{proxy_port}/mcp",
+                data=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer secret-upstream-token",
+                    "Accept": "application/json, text/event-stream",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req_sse, timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(resp.headers.get("Mcp-Session-Id"), "sess-upstream-42")
+                text_out = resp.read().decode("utf-8")
+                self.assertNotIn("sk-proj-1234567890", text_out)
+                self.assertIn("REDACTED", text_out)
+
+        upstream_srv.shutdown()
+        upstream_srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
