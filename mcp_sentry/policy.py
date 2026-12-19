@@ -14,11 +14,18 @@ class SentryPolicy:
     # Circuit breaker & cost controls
     max_identical_calls: int = 3
     loop_window_seconds: float = 60.0
+    max_loop_keys: int = 4096
     max_session_calls: int = 200
     max_calls_per_minute: int = 60
     max_session_usd: float = 5.0
     max_response_chars: int = 6000
     enable_payload_diet: bool = True
+
+    # v3.1 Per-tool timeout & fault-isolation circuit breaker (HTTP proxy mode)
+    upstream_timeout_seconds: float = 30.0
+    per_tool_timeouts: Dict[str, float] = field(default_factory=dict)
+    tool_breaker_failure_threshold: int = 2
+    tool_breaker_cooldown_seconds: float = 30.0
 
     # v3.0 Evolutionary Defense & Commercial License
     enable_shadow_vault: bool = True

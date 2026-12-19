@@ -1,8 +1,8 @@
-# 🛡️ AgentWall (MCP-Sentry v3.0)
+# 🛡️ AgentWall (MCP-Sentry v3.1)
 
-**Zero-dependency, sub-millisecond security firewall, token-burn circuit breaker, and 1-second file rollback for MCP agents (Claude Code, Cursor, Windsurf).**
+**Zero-dependency, sub-millisecond security firewall, per-tool fault-isolation circuit breaker, and 1-second file rollback for MCP agents (Claude Code, Cursor, Windsurf).**
 
-[![Version](https://img.shields.io/badge/version-3.0.0-emerald.svg)](https://github.com/yepinggu66/mcp-sentry/releases)
+[![Version](https://img.shields.io/badge/version-3.1.0-emerald.svg)](https://github.com/yepinggu66/mcp-sentry/releases)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20(Pure%20Python)-blue.svg)](#quick-start)
 [![Benchmark](https://img.shields.io/badge/Red--Team%20Wargame-30%2F30%20Blocked-brightgreen.svg)](REDTEAM_AUDIT_REPORT.md)
 [![License](https://img.shields.io/badge/License-MIT%20Core%20%2F%20Pro-amber.svg)](#community-mit-vs-developer-pro)
@@ -20,7 +20,8 @@ Giving coding agents local shell, database, and third-party MCP server access is
 AgentWall wraps any stdio or HTTP MCP server with **zero external dependencies** and **0.031 ms average latency**:
 
 - **Tool Poisoning & Rug-Pull Protection**: Blocks hidden `<IMPORTANT>` prompt injections, zero-width Unicode payloads, and mid-session schema mutations via SHA-256 hash-locking.
-- **Zero-Token Dead-Loop Circuit Breaker**: Structural AST fingerprinting stops runaway retry loops automatically without spending a single LLM token.
+- **Per-Tool Timeout & Fault-Isolation Circuit Breaker (v3.1)**: Configurable `per_tool_timeouts`, accurate `HTTP 504 (tool_timeout)` / `429 Retry-After` passthrough, and per-tool `CLOSED/OPEN/HALF_OPEN` circuit breakers (`HTTP 503` fail-fast) so one slow tool never latches healthy tools on the same upstream.
+- **Zero-Token Dead-Loop Circuit Breaker (Bounded LRU)**: Canonical sorted-JSON SHA-256 fingerprinting with a thread-safe bounded LRU + TTL window (`max_loop_keys=4096`) stops runaway retry loops with zero false trips and bounded memory.
 - **In-Flight Secret DLP**: Masks OpenAI, Anthropic, AWS, GitHub PATs, private keys, and DB URIs before egress.
 - **1-Second Time-Machine Rollback (Pro)**: ShadowVault snapshots files before agent mutations so `mcp-sentry rollback` restores corrupted files instantly.
 - **Smart USD Token Diet (Pro)**: Compresses bloated MCP tool responses on the fly to cut redundant token bills by 60%+.

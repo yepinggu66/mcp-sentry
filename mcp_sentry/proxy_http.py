@@ -5,6 +5,7 @@ Zero external dependencies (built on Python stdlib ThreadingHTTPServer + urllib)
 
 import json
 import os
+import socket
 import threading
 import time
 import urllib.error
@@ -13,7 +14,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional
 
-from .circuit_breaker import CircuitBreaker
+from .circuit_breaker import CircuitBreaker, ToolCircuitBreaker
 from .detectors import SchemaLockStore, ThreatEngine
 from .evolution import AdaptiveImmunityEngine, CanaryHoneypot, ShadowVault, TokenDietEngine
 from .ledger import AuditLedger
@@ -306,6 +307,11 @@ def run_http_proxy(
         window_seconds=pol.loop_window_seconds,
         max_session_calls=pol.max_session_calls,
         max_calls_per_minute=pol.max_calls_per_minute,
+        max_keys=pol.max_loop_keys,
+    )
+    tool_breaker = ToolCircuitBreaker(
+        failure_threshold=pol.tool_breaker_failure_threshold,
+        cooldown_seconds=pol.tool_breaker_cooldown_seconds,
     )
     lic = verify_license_key(pol.license_key or None)
     shadow_vault = ShadowVault(
@@ -329,11 +335,14 @@ def run_http_proxy(
         def log_message(self, format: str, *args: Any):
             return  # quiet default stderr logging
 
-        def _send_json(self, code: int, obj: Dict[str, Any]):
+        def _send_json(self, code: int, obj: Dict[str, Any], extra_headers: Optional[Dict[str, str]] = None):
             raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
             self.end_headers()
             self.wfile.write(raw)
 
@@ -382,8 +391,17 @@ def run_http_proxy(
                 self.wfile.write(html_doc)
                 return
 
-            if self.path == "/sentry/health":
-                self._send_json(200, {"status": "ok", "upstream": upstream_url})
+            if self.path in ("/sentry/health", "/healthz"):
+                self._send_json(
+                    200,
+                    {
+                        "status": "ok",
+                        "version": "3.1.0",
+                        "upstream": upstream_url,
+                        "window_keys": len(breaker._call_history),
+                        "tools": tool_breaker.snapshot(),
+                    },
+                )
                 return
 
             self._send_json(404, {"error": "Not found"})
@@ -661,6 +679,36 @@ def run_http_proxy(
                     return resp_json, bool(redacted or diet_metrics.diet_applied)
                 return resp_json, False
 
+            # Per-tool circuit breaker check (never latches healthy tools on the same upstream)
+            active_tool_name: Optional[str] = None
+            if method == "tools/call":
+                active_tool_name = str((msg.get("params") or {}).get("name", "unknown"))
+                allowed_cb, cb_state, wait_s = tool_breaker.allow(active_tool_name)
+                if not allowed_cb:
+                    ledger.record(
+                        event_type="TOOL_CIRCUIT_OPEN",
+                        action="BLOCK",
+                        tool_name=active_tool_name,
+                        category="TOOL_FAULT_ISOLATION",
+                        severity="HIGH",
+                        reason=f"Tool circuit breaker OPEN for '{active_tool_name}' (retry in {round(wait_s, 2)}s)",
+                        session_id=session_id,
+                    )
+                    self._send_json(
+                        503,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req_id,
+                            "error": {
+                                "code": -32003,
+                                "message": f"tool_circuit_open:{active_tool_name}",
+                                "data": {"state": cb_state, "retry_after_seconds": round(wait_s, 2)},
+                            },
+                        },
+                        extra_headers={"Retry-After": str(max(1, int(wait_s) + 1))},
+                    )
+                    return
+
             # Forward to upstream MCP server (preserving client auth & MCP session headers)
             target = upstream_url.rstrip("/") + (self.path if self.path != "/" else "")
             fwd_headers = {"Content-Type": self.headers.get("Content-Type", "application/json")}
@@ -669,6 +717,11 @@ def run_http_proxy(
                 if val:
                     fwd_headers[hdr] = val
 
+            timeout_s = float(
+                (cur_policy.per_tool_timeouts or {}).get(active_tool_name, cur_policy.upstream_timeout_seconds)
+                if active_tool_name
+                else cur_policy.upstream_timeout_seconds
+            )
             fwd_req = urllib.request.Request(
                 target,
                 data=raw_body,
@@ -676,10 +729,12 @@ def run_http_proxy(
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(fwd_req, timeout=30) as resp:
+                with urllib.request.urlopen(fwd_req, timeout=timeout_s) as resp:
                     resp_body = resp.read()
                     resp_ct = resp.headers.get("Content-Type", "application/json; charset=utf-8")
                     resp_sess = resp.headers.get("Mcp-Session-Id")
+                    if active_tool_name:
+                        tool_breaker.record_success(active_tool_name)
                     try:
                         if resp_ct.lower().startswith("text/event-stream"):
                             lines_out = []
@@ -715,10 +770,12 @@ def run_http_proxy(
             except urllib.error.HTTPError as e:
                 err_body = e.read() if e.fp is not None else b""
                 err_ct = e.headers.get("Content-Type", "application/json; charset=utf-8") if e.headers else "application/json; charset=utf-8"
+                if active_tool_name and e.code >= 500:
+                    tool_breaker.record_failure(active_tool_name, f"http_{e.code}", is_timeout=False)
                 self.send_response(e.code)
                 self.send_header("Content-Type", err_ct)
                 if e.headers:
-                    for passthrough_hdr in ("WWW-Authenticate", "Mcp-Session-Id"):
+                    for passthrough_hdr in ("WWW-Authenticate", "Mcp-Session-Id", "Retry-After"):
                         hval = e.headers.get(passthrough_hdr)
                         if hval:
                             self.send_header(passthrough_hdr, hval)
@@ -726,11 +783,60 @@ def run_http_proxy(
                 self.end_headers()
                 if err_body:
                     self.wfile.write(err_body)
+            except (socket.timeout, TimeoutError):
+                if active_tool_name:
+                    tool_breaker.record_failure(active_tool_name, "tool_timeout", is_timeout=True)
+                    ledger.record(
+                        event_type="TOOL_TIMEOUT",
+                        action="BLOCK",
+                        tool_name=active_tool_name,
+                        category="TOOL_FAULT_ISOLATION",
+                        severity="HIGH",
+                        reason=f"Tool '{active_tool_name}' exceeded timeout ({timeout_s}s)",
+                        session_id=session_id,
+                    )
+                self._send_json(
+                    504,
+                    {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "error": {
+                            "code": -32004,
+                            "message": "tool_timeout",
+                            "data": {"tool": active_tool_name, "timeout_seconds": timeout_s},
+                        },
+                    },
+                )
             except urllib.error.URLError as e:
-                self._send_json(502, {"error": f"Upstream MCP server unreachable: {e}"})
+                if isinstance(getattr(e, "reason", None), (socket.timeout, TimeoutError)):
+                    if active_tool_name:
+                        tool_breaker.record_failure(active_tool_name, "tool_timeout", is_timeout=True)
+                    self._send_json(
+                        504,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req_id,
+                            "error": {
+                                "code": -32004,
+                                "message": "tool_timeout",
+                                "data": {"tool": active_tool_name, "timeout_seconds": timeout_s},
+                            },
+                        },
+                    )
+                else:
+                    if active_tool_name:
+                        tool_breaker.record_failure(active_tool_name, f"transport:{type(e).__name__}", is_timeout=False)
+                    self._send_json(
+                        502,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req_id,
+                            "error": {"code": -32002, "message": "upstream_transport_error", "data": {"detail": str(e)}},
+                        },
+                    )
 
     httpd = ThreadingHTTPServer((host, port), SentryHTTPHandler)
-    print(f"[MCP-Sentry v3.0.0] HTTP/Streamable-HTTP Gateway listening on http://{host}:{port} (Tier: {lic.tier})")
+    print(f"[MCP-Sentry v3.1.0] HTTP/Streamable-HTTP Gateway listening on http://{host}:{port} (Tier: {lic.tier})")
     print(f"[MCP-Sentry] Live Firewall, Time-Machine & HITL Console: http://{host}:{port}/sentry/ui")
     print(f"[MCP-Sentry] SOC2 / EU AI Act Certificate Endpoint: http://{host}:{port}/sentry/api/soc2.html")
     print(f"[MCP-Sentry] Upstream MCP Server: {upstream_url}")
