@@ -3,28 +3,28 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mcp-sentry"
+name = "mcp-agentwall"
 version = "3.1.0"
-description = "Self-Evolving Zero-Trust Security Gateway, Time-Machine Rollback, USD Budget Crusher & Cryptographic Audit Proxy for MCP"
+description = "Stop Claude Code & Cursor from burning $300 overnight in MCP retry loops. Zero-dependency local firewall, circuit breaker & 1s file rollback for MCP."
 readme = "README.md"
 authors = [{ name = "Ye Yongping", email = "yepinggu6@gmail.com" }]
-license = { text = "MIT" }
+license = "MIT"
 keywords = [
     "mcp",
     "model-context-protocol",
+    "agentwall",
     "ai-security",
     "firewall",
+    "circuit-breaker",
+    "token-budget",
     "tool-poisoning",
     "rug-pull",
-    "circuit-breaker",
     "dlp",
-    "audit-ledger",
-    "claude",
+    "claude-code",
     "cursor",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Security",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -33,12 +33,15 @@ requires-python = ">=3.8"
 dependencies = []
 
 [project.scripts]
+mcp-agentwall = "mcp_sentry.cli:main"
+agentwall = "mcp_sentry.cli:main"
 mcp-sentry = "mcp_sentry.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/yepinggu66/mcp-sentry"
+Homepage = "https://useagentwall.com"
+Repository = "https://github.com/yepinggu66/mcp-sentry"
 "Bug Tracker" = "https://github.com/yepinggu66/mcp-sentry/issues"
-"Live Interactive Sandbox" = "https://pingguye.cn/stackverdict/agentwall"
+"Live Simulator" = "https://useagentwall.com"
 
 [tool.setuptools.packages.find]
 include = ["mcp_sentry*"]
