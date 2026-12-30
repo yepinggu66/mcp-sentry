@@ -77,3 +77,5 @@ AgentWall sits transparently between your AI client and any `stdio` or `HTTP` MC
 
 - 👉 **[Get Developer Pro ($49 one-time payment, includes 12 months of updates, via PayPal)](https://www.paypal.com/ncp/payment/PLB-EB5B2TPB75N9)**
 - 📧 Team / Enterprise Licensing: `yepinggu6@gmail.com`
+
+<!-- mcp-name: io.github.yepinggu66/mcp-agentwall -->

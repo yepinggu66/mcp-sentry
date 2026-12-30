@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.yepinggu66/mcp-agentwall",
+  "title": "AgentWall (MCP Security Firewall & Loop Breaker)",
+  "description": "Stop Claude Code & Cursor from burning $300 overnight in MCP retry loops. Zero-dependency local firewall, circuit breaker, secret DLP, and 1s file rollback.",
+  "version": "3.1.0",
+  "repository": {
+    "url": "https://github.com/yepinggu66/mcp-sentry",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "mcp-agentwall",
+      "version": "3.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
