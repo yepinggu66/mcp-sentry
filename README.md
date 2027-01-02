@@ -1,5 +1,7 @@
 # 🛡️ AgentWall
 
+[![AgentWall (MCP Security Firewall & Loop Breaker) MCP server](https://mcprush.com/badge/agentwall-mcp-security-firewall-loop-breaker/card.svg)](https://mcprush.com/to/agentwall-mcp-security-firewall-loop-breaker?ref=badge)
+
 **Stop Claude Code, Cursor, and Windsurf from burning $300 overnight in an MCP retry loop.**
 
 Zero-dependency local proxy (0.031 ms latency) that breaks runaway tool loops, isolates flaky upstream tools, blocks `.env` secret leaks, and snapshots files for 1-second rollback.
